@@ -1,0 +1,11 @@
+{
+  "name": "gider-uyari-prototip",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "import:excel": "python3 scripts/import_excel.py data.xlsx",
+    "reset:movements": "python3 scripts/reset_movements.py"
+  }
+}

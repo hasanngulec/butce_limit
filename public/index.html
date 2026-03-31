@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Netsis Dinamik Bütçe Takip Prototipi</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Erken Uyarı Prototipi</p>
+          <h1>Netsis Dinamik Bütçe Takip ve Anlık Uyarı Paneli</h1>
+          <p class="hero-text">
+            Excel ham verisi Supabase'e aktarılır, elle girilen gider kayıtları Netsis akışı gibi
+            izlenir, dashboard arka planda canlı güncellenir ve kritik eşik aşılırsa e-posta
+            tetiklenir.
+          </p>
+        </div>
+        <div class="hero-panel">
+          <p class="hero-panel-title">Canlı durum</p>
+          <p id="connection-status" class="status-chip neutral">Hazırlanıyor</p>
+          <p id="import-status" class="subtle-text">Henüz Excel import edilmedi.</p>
+        </div>
+      </header>
+
+      <section id="config-warning" class="warning-banner hidden"></section>
+
+      <section class="toolbar">
+        <div class="toolbar-actions">
+          <button id="refresh-button" class="secondary-button">Dashboard'u yenile</button>
+          <button id="import-button" class="primary-button">Excel'i Supabase'e aktar</button>
+        </div>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <p class="panel-kicker">Manuel Netsis Simülasyonu</p>
+              <h2>Gider girişi</h2>
+            </div>
+          </div>
+          <form id="manual-entry-form" class="form-grid">
+            <label>
+              Bütçe satırı
+              <select id="row-select" required></select>
+            </label>
+            <label>
+              Gider tutarı (TL)
+              <input id="expense-amount" type="number" min="0" step="0.01" required />
+            </label>
+            <label>
+              Belge tarihi
+              <select id="expense-date" required></select>
+            </label>
+            <label class="span-2">
+              Not
+              <textarea id="entry-note" rows="3" placeholder="Opsiyonel açıklama"></textarea>
+            </label>
+            <div class="form-footer span-2">
+              <p class="subtle-text">
+                Kaydın sisteme giriş saati otomatik alınır. Kritik mail sadece KIRMIZI seviyede ve
+                oran %101 üzerine çıktığında tetiklenir.
+              </p>
+              <button id="submit-entry-button" class="primary-button" type="submit">Kaydı gönder</button>
+            </div>
+          </form>
+          <div id="form-feedback" class="feedback"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <p class="panel-kicker">Son Hareketler</p>
+              <h2>Mail ve veri akışı</h2>
+            </div>
+          </div>
+          <div class="list-columns">
+            <div>
+              <h3>Son gider girişleri</h3>
+              <div id="recent-entries" class="activity-list"></div>
+            </div>
+            <div>
+              <h3>Son uyarılar</h3>
+              <div id="recent-alerts" class="activity-list"></div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <p class="panel-kicker">Yönetici Görünümü</p>
+            <h2>Aylık içgörüler</h2>
+          </div>
+          <div class="tab-switcher" role="tablist" aria-label="Dashboard sekmeleri">
+            <button class="tab-button active" type="button" data-tab-target="visuals">Görselleştirmeler</button>
+            <button class="tab-button" type="button" data-tab-target="details">Detay tablosu</button>
+          </div>
+        </div>
+        <div class="tab-panel active" data-tab-panel="visuals">
+          <div class="visual-grid">
+            <article class="viz-card viz-wide">
+              <div class="viz-header">
+                <div>
+                  <p class="panel-kicker">Aylık akış</p>
+                  <h3>Gunluk durum seridi</h3>
+                </div>
+                <p class="subtle-text">Bos gunler veri girilmeyen tarihleri gosterir.</p>
+              </div>
+              <div id="gantt-chart" class="gantt-wrap"></div>
+            </article>
+            <article class="viz-card viz-wide">
+              <div class="viz-header">
+                <div>
+                  <p class="panel-kicker">Pie grafik</p>
+                  <h3>Hiyerarsik gider dagilimi</h3>
+                </div>
+                <p class="subtle-text">Sutun A'dan baslar; secime gore B, C ve D seviyelerine iner.</p>
+              </div>
+              <div id="pie-drilldown" class="pie-drilldown"></div>
+            </article>
+            <article class="viz-card viz-wide">
+              <div class="viz-header">
+                <div>
+                  <p class="panel-kicker">Butce / Gider grafik</p>
+                  <h3>Gerceklesen vs butce</h3>
+                </div>
+                <p class="subtle-text">Secilen ay icin o unique degerlere ait butce ve gider serileri birlikte gosterilir.</p>
+              </div>
+              <div id="bar-drilldown" class="bar-drilldown"></div>
+            </article>
+          </div>
+        </div>
+        <div class="tab-panel hidden" data-tab-panel="details">
+          <div id="ratio-explainer" class="formula-card"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Satır</th>
+                  <th>Bütçe</th>
+                  <th>Simüle Gider</th>
+                  <th>İdeal Limit</th>
+                  <th>Fark</th>
+                  <th>Oran</th>
+                  <th>İş Günü</th>
+                  <th>Etiket</th>
+                  <th>Kayıt</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
